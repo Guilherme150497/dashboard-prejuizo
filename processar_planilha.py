@@ -129,7 +129,16 @@ for row in wb['03.05.17'].iter_rows(min_row=2,values_only=True):
 print(f"   ✓ {n:,} linhas processadas, {len(rawProd):,} produtos")
 
 # ── 03.02.37 — Reposição Entrega (Promax) e Trocas Mercado (RN) (Force) ──
-# Esta aba é a fonte mais recente; registra quais meses cobre em MESES_0237
+# Estrutura atual (a partir de Set/2026):
+#   Col A (idx 0)  = Sistema: "Promax" → Reposição Entrega; "Force" → Trocas Mercado (RN)
+#   Col B (idx 1)  = Motorista
+#   Col C (idx 2)  = Setor
+#   Col D (idx 3)  = Base
+#   Col E (idx 4)  = Unidades (qtde com prejuízo)
+#   Col G (idx 6)  = Valor TT (valor total do prejuízo)
+#   Col M (idx 12) = Dt. Operacao (data)
+#   Col W (idx 22) = Código produto
+#   Col Y (idx 24) = Descrição produto
 print("📊 Lendo 03.02.37 (Reposição Entrega / Trocas Mercado RN)...")
 n_0237=0
 if '03.02.37' in wb.sheetnames:
@@ -143,17 +152,17 @@ if '03.02.37' in wb.sheetnames:
             continue
         base = nm(row[3])   # Col D = Base
         if not base: continue
-        dt = row[10]        # Col K = Data
+        dt = row[12]        # Col M = Dt. Operacao
         if not hasattr(dt,'month'): continue
-        vl = sf(row[29])    # Col AD = Valor
+        vl = sf(row[6])     # Col G = Valor TT
         if vl <= 0: continue
         MESES_0237.add((dt.year, dt.month))
         add(data, linha, base, dt.year, dt.month, vl)
-        cod_prod = int(row[19]) if isinstance(row[19],(int,float)) else None
-        prod     = str(row[21] or '').strip()   # Col V = Descrição
+        cod_prod = int(row[22]) if isinstance(row[22],(int,float)) else None  # Col W
+        prod     = str(row[24] or '').strip()   # Col Y = Descrição produto
         motorista= str(row[1] or '').strip()    # Col B = Motorista
         setor    = str(row[2] or '').strip()    # Col C = Setor
-        qtde     = sf(row[23])                  # Col X = Qtde
+        qtde     = sf(row[4])                   # Col E = Unidades
         info     = lookup.get(cod_prod, {}) if cod_prod else {}
         fator_hl = info.get('fatorHL', 0) if isinstance(info.get('fatorHL'), (int,float)) else 0
         hl       = round(qtde * fator_hl, 4) if qtde > 0 and fator_hl > 0 else 0.0

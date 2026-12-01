@@ -1433,8 +1433,10 @@ const MESES_0237 = {};
 
 function parse030237(wb) {
   // 03.02.37 — Reposição Entrega (Promax) e Trocas Mercado (RN) (Force)
-  // Col A(0)=Sistema, B(1)=Motorista, C(2)=Setor, D(3)=Base, J(9)=Data,
-  // T(19)=CodProd, U(20)=Unidade, V(21)=Descrição, X(23)=Qtde, AD(29)=Valor
+  // Estrutura atual:
+  //   A(0)=Sistema, B(1)=Motorista, C(2)=Setor, D(3)=Base,
+  //   E(4)=Unidades (qtde), G(6)=Valor TT, M(12)=Dt. Operacao,
+  //   W(22)=CodProd, Y(24)=Descrição produto
   const sn = wb.SheetNames.find(n => n==='03.02.37');
   if (!sn) return;
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], {header:1, defval:null, raw:true});
@@ -1445,23 +1447,23 @@ function parse030237(wb) {
     if (sistema==='Promax') linha='Reposição Entrega';
     else if (sistema==='Force') linha='Trocas Mercado (RN)';
     else return;
-    const base = normBase(row[3]);
+    const base = normBase(row[3]);       // Col D = Base
     if (!base) return;
-    const dt = parseDate(row[9]);
+    const dt = parseDate(row[12]);       // Col M = Dt. Operacao
     if (!dt) return;
     const ano=dt.getFullYear(), mes=dt.getMonth()+1;
-    const vl = typeof row[29]==='number' ? row[29] : parseFloat(row[29])||0;
+    const vl = typeof row[6]==='number' ? row[6] : parseFloat(row[6])||0;  // Col G = Valor TT
     if (vl<=0) return;
     // Registra o mês como coberto por 03.02.37
     MESES_0237[`${ano}-${mes}`] = true;
     addData(linha, base, ano, mes, vl);
     // Produto
-    const codProd = typeof row[19]==='number' ? Math.round(row[19]) : 0;
-    const prod = String(row[21]||'').trim();
-    const motorista = String(row[1]||'').trim();
-    const setor = String(row[2]||'').trim();
-    const qtde = typeof row[23]==='number' ? row[23] : parseFloat(row[23])||0;
-    // HL: qtde × fatorHL do lookup (por unidade "Un" fatorHL já é por unidade)
+    const codProd = typeof row[22]==='number' ? Math.round(row[22]) : 0;  // Col W
+    const prod = String(row[24]||'').trim();                                // Col Y = Descrição
+    const motorista = String(row[1]||'').trim();                            // Col B
+    const setor = String(row[2]||'').trim();                                // Col C
+    const qtde = typeof row[4]==='number' ? row[4] : parseFloat(row[4])||0; // Col E = Unidades
+    // HL: qtde × fatorHL do lookup
     const info = S.lookup[codProd]||{};
     const hl = (qtde > 0 && info.fatorHL > 0) ? Math.round(qtde * info.fatorHL * 10000)/10000 : 0;
     if (prod) {
@@ -4195,14 +4197,14 @@ function renderMensal() {
   const anoMensGraf = parseInt(mesSel.split('-')[0]);
   const mesesGraf = Array.from({length:12},(_,i)=>i+1);
   const totPorMes = mesesGraf.map(m=>{
-    // Usa getBRL (mesma fonte do Resumo por Dept) — cobre meses sem rawDiario (ex: out/2026)
-    const baseNMs = apenasAGMensal
-      ? ALL_NOMES.filter(n=>NOME_TO_DEF[n]?.dept==='Diferença de AG')
-      : NOMES_TOTAL;
-    return baseNMs.filter(n=>
-      (linhaF_arr.includes('ALL')||linhaF_arr.includes(n)) &&
-      (deptF==='ALL'||NOME_TO_DEF[n]?.dept===deptF)
-    ).reduce((s,n)=>s+getBRL(n,S.base,anoMensGraf,m),0);
+    const ym = `${anoMensGraf}-${String(m).padStart(2,'0')}`;
+    return S.rawDiario.filter(r=>
+      r.data.startsWith(ym) &&
+      (S.base==='ALL'||r.base===S.base) &&
+      (linhaF_arr.includes('ALL')||linhaF_arr.includes(r.linha)) &&
+      (deptF==='ALL'||NOME_TO_DEF[r.linha]?.dept===deptF) &&
+      (apenasAGMensal || NOME_TO_DEF[r.linha]?.dept!=='Diferença de AG')
+    ).reduce((s,r)=>s+r.brl,0);
   });
   // Meta por mês (linha totMesGraf)
   const metaPorMes = mesesGraf.map(m=>{
