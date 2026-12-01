@@ -136,7 +136,7 @@ print(f"   ✓ {n:,} linhas processadas, {len(rawProd):,} produtos")
 #   Col D (idx 3)  = Base
 #   Col E (idx 4)  = Unidades (qtde com prejuízo)
 #   Col G (idx 6)  = Valor TT (valor total do prejuízo)
-#   Col M (idx 12) = Dt. Operacao (data)
+#   Col N (idx 13) = Emissao (data — usar esta para mês/ano)
 #   Col W (idx 22) = Código produto
 #   Col Y (idx 24) = Descrição produto
 print("📊 Lendo 03.02.37 (Reposição Entrega / Trocas Mercado RN)...")
@@ -152,7 +152,7 @@ if '03.02.37' in wb.sheetnames:
             continue
         base = nm(row[3])   # Col D = Base
         if not base: continue
-        dt = row[12]        # Col M = Dt. Operacao
+        dt = row[13]        # Col N = Emissao (data)
         if not hasattr(dt,'month'): continue
         vl = sf(row[6])     # Col G = Valor TT
         if vl <= 0: continue

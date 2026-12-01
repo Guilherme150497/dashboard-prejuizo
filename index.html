@@ -1435,7 +1435,7 @@ function parse030237(wb) {
   // 03.02.37 — Reposição Entrega (Promax) e Trocas Mercado (RN) (Force)
   // Estrutura atual:
   //   A(0)=Sistema, B(1)=Motorista, C(2)=Setor, D(3)=Base,
-  //   E(4)=Unidades (qtde), G(6)=Valor TT, M(12)=Dt. Operacao,
+  //   E(4)=Unidades (qtde), G(6)=Valor TT, N(13)=Emissao (data),
   //   W(22)=CodProd, Y(24)=Descrição produto
   const sn = wb.SheetNames.find(n => n==='03.02.37');
   if (!sn) return;
@@ -1449,7 +1449,7 @@ function parse030237(wb) {
     else return;
     const base = normBase(row[3]);       // Col D = Base
     if (!base) return;
-    const dt = parseDate(row[12]);       // Col M = Dt. Operacao
+    const dt = parseDate(row[13]);       // Col N = Emissao (data)
     if (!dt) return;
     const ano=dt.getFullYear(), mes=dt.getMonth()+1;
     const vl = typeof row[6]==='number' ? row[6] : parseFloat(row[6])||0;  // Col G = Valor TT
